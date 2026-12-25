@@ -136,6 +136,7 @@
 - **计划退出不误报**：调度因计划正常结束（退出码 0 或 None）不再被当成崩溃推送错误通知
 - 配置文件损坏、程序读不到配置时，仍会尝试直接从磁盘读推送配置发一条
 - 未配置推送服务时静默跳过，不报错、不影响程序退出
+- **内置 QQ 官方机器人通知**：在 `Error.OnePushConfig` 中配置 `provider: qqbot`、`appid`、`secret`、`group_openid` 即可启用，不需要单独开桥接窗口；首次获取 `group_openid`、测试发送和权限要求见 [module/notify/QQBOT.md](module/notify/QQBOT.md)
 
 ## 12. 模拟器掉线自愈与 GG 面板恢复
 

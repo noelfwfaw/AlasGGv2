@@ -558,7 +558,7 @@
     },
     "OnePushConfig": {
       "name": "エラー通知の設定",
-      "help": "処理できない例外が発生したとき、Onepush でメッセージを送信します。設定方法は次のドキュメントを参照してください：\nhttps://github.com/LmeSzinc/AzurLaneAutoScript/wiki/Onepush-configuration-%5BEN%5D"
+      "help": "処理できない例外が発生したとき、Onepush でメッセージを送信します。設定方法は次のドキュメントを参照してください：\nhttps://github.com/LmeSzinc/AzurLaneAutoScript/wiki/Onepush-configuration-%5BEN%5D\nQQ 公式ボットを内蔵：provider: qqbot。設定方法は module/notify/QQBOT.md を参照してください"
     },
     "ScreenshotLength": {
       "name": "例外発生時に保存するスクリーンショット数",

@@ -51,6 +51,13 @@ def handle_notify(_config: str, **kwargs) -> bool:
         if provider_name is None:
             logger.info("No provider specified, skip sending")
             return False
+        if str(provider_name).lower().replace("_", "-") in {"qqbot", "qq-bot"}:
+            from module.notify.qqbot import send_qqbot_notify
+
+            if not send_qqbot_notify(config, **kwargs):
+                return False
+            logger.info("Push notify success")
+            return True
         notifier: Provider = get_notifier(provider_name)
         required: list[str] = notifier.params["required"]
         config.update(kwargs)
