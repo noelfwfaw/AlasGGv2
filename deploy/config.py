@@ -175,7 +175,7 @@ class DeployConfig(ConfigModel):
     def execute(self, command, allow_failure=False, output=True, timeout=None):
         """
         Args:
-            command (str):
+            command (str | list[str]):
             allow_failure (bool):
             output(bool):
             timeout (int): Wall-clock limit in seconds, default to DEFAULT_COMMAND_TIMEOUT.
@@ -184,13 +184,18 @@ class DeployConfig(ConfigModel):
             bool: If success.
                 Terminate installation if failed to execute and not allow_failure.
         """
-        command = command.replace(r"\\", "/").replace("\\", "/").replace('"', '"')
-        if not output:
-            command = command + ' >nul 2>nul'
-        logger.info(command)
+        if isinstance(command, str):
+            command = command.replace(r"\\", "/").replace("\\", "/").replace('"', '"')
+            if not output:
+                command = command + ' >nul 2>nul'
+            display = command
+        else:
+            command = [str(arg) for arg in command]
+            display = subprocess.list2cmdline(command)
+        logger.info(display)
         if timeout is None:
             timeout = self.DEFAULT_COMMAND_TIMEOUT
-        error_code = self.run_command(command, timeout)
+        error_code = self.run_command(command, timeout, output=output)
         if error_code:
             if allow_failure:
                 logger.info(f"[ allowed failure ], error_code: {error_code}")
@@ -204,7 +209,7 @@ class DeployConfig(ConfigModel):
             return True
 
     @staticmethod
-    def run_command(command, timeout):
+    def run_command(command, timeout, output=True):
         """
         执行一条 shell 命令并带上墙钟上限。
 
@@ -212,22 +217,26 @@ class DeployConfig(ConfigModel):
         线程永久挂住（WebUI 的 TaskHandler 是单线程，整个后台队列都会停摆）。
 
         Args:
-            command (str):
+            command (str | list[str]): A shell command or a direct argv list.
             timeout (int): seconds
+            output (bool): Suppress output for direct argv commands.
 
         Returns:
             int: exit code, -1 on timeout.
         """
-        process = subprocess.Popen(
-            command,
-            shell=True,
-            **hidden_process_kwargs(),
-        )
+        shell = isinstance(command, str)
+        process_options = hidden_process_kwargs()
+        if not output and not shell:
+            process_options.update(
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        process = subprocess.Popen(command, shell=shell, **process_options)
         try:
             return process.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             logger.warning(f"[ timeout ] command exceeded {timeout}s, terminating")
-            ConfigModel.kill_process_tree(process)
+            DeployConfig.kill_process_tree(process)
             return -1
 
     @staticmethod

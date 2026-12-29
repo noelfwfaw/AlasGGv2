@@ -35,13 +35,13 @@ class GitManager(DeployConfig):
         """
         repo = self.Repository if repo is None else repo
         if self.execute(
-                f'"{self.git}" remote set-url {source} {repo}',
+                [self.git, "remote", "set-url", source, repo],
                 allow_failure=True,
                 timeout=timeout,
         ):
             return True
         return self.execute(
-            f'"{self.git}" remote add {source} {repo}',
+            [self.git, "remote", "add", source, repo],
             allow_failure=allow_failure,
             timeout=timeout,
         )

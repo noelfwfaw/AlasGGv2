@@ -44,23 +44,30 @@ class Updater(DeployConfig, GitManager, PipManager):
             return None
 
     def execute_output(self, command, timeout=None) -> str:
-        command = command.replace(r"\\", "/").replace("\\", "/").replace('"', '"')
+        if isinstance(command, str):
+            command = command.replace(r"\\", "/").replace("\\", "/").replace('"', '"')
+            display = command
+            shell = True
+        else:
+            command = [str(arg) for arg in command]
+            display = subprocess.list2cmdline(command)
+            shell = False
         if timeout is None:
             timeout = self.DEFAULT_COMMAND_TIMEOUT
+        process = subprocess.Popen(
+            command,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            shell=shell,
+            **hidden_process_kwargs(),
+        )
         try:
-            log = subprocess.run(
-                command,
-                capture_output=True,
-                text=True,
-                encoding="utf8",
-                shell=True,
-                timeout=timeout,
-                **hidden_process_kwargs(),
-            ).stdout
+            stdout, _ = process.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
-            logger.warning(f"Command timeout after {timeout}s: {command}")
+            logger.warning(f"Command timeout after {timeout}s: {display}")
+            self.kill_process_tree(process)
             return ""
-        return log
+        return stdout.decode("utf8", errors="replace")
 
     def get_commit(self, revision="", n=1, short_sha1=False, timeout=None) -> Tuple:
         """
@@ -69,10 +76,17 @@ class Updater(DeployConfig, GitManager, PipManager):
         """
         ph = "h" if short_sha1 else "H"
 
-        log = self.execute_output(
-            f'"{self.git}" log {revision} --pretty=format:"%{ph}---%an---%ad---%s" --date=iso -{n}',
-            timeout=timeout,
+        args = [self.git, "log"]
+        if revision:
+            args.append(revision)
+        args.extend(
+            [
+                f"--pretty=format:%{ph}---%an---%ad---%s",
+                "--date=iso",
+                f"-{n}",
+            ]
         )
+        log = self.execute_output(args, timeout=timeout)
 
         if not log:
             return None, None, None, None
@@ -120,7 +134,7 @@ class Updater(DeployConfig, GitManager, PipManager):
             if remaining <= 0:
                 break
             if self.execute(
-                f'"{self.git}" fetch {source} {self.Branch}',
+                [self.git, "fetch", source, self.Branch],
                 allow_failure=True,
                 timeout=min(self.FETCH_TIMEOUT, remaining),
             ):
@@ -132,7 +146,14 @@ class Updater(DeployConfig, GitManager, PipManager):
 
         remaining = max(1.0, deadline - time.time())
         log = self.execute_output(
-            f'"{self.git}" log --not --remotes={source}/* -1 --oneline',
+            [
+                self.git,
+                "log",
+                "--not",
+                f"--remotes={source}/*",
+                "-1",
+                "--oneline",
+            ],
             timeout=remaining,
         )
         if log:
