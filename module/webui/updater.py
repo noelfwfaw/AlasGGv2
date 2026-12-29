@@ -8,6 +8,7 @@ import requests
 from deploy.config import ExecutionError
 from deploy.git import GitManager
 from deploy.pip import PipManager
+from deploy.process_utils import hidden_process_kwargs
 from deploy.utils import DEPLOY_CONFIG
 from module.base.retry import retry
 from module.logger import logger
@@ -54,6 +55,7 @@ class Updater(DeployConfig, GitManager, PipManager):
                 encoding="utf8",
                 shell=True,
                 timeout=timeout,
+                **hidden_process_kwargs(),
             ).stdout
         except subprocess.TimeoutExpired:
             logger.warning(f"Command timeout after {timeout}s: {command}")

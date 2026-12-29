@@ -10,6 +10,8 @@ from typing import Callable, Generic, TypeVar
 import requests
 from requests.adapters import HTTPAdapter
 
+from deploy.process_utils import hidden_process_kwargs
+
 T = TypeVar("T")
 
 TEMPLATE_FILE = './config/template.yaml'
@@ -201,7 +203,12 @@ class GitOverCdnClient:
         cmd = [self.git] + cmd
         self.logger.info(f'Execute: {cmd}')
 
-        process = subprocess.Popen(cmd, stdout=subprocess.PIPE, shell=False)
+        process = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            shell=False,
+            **hidden_process_kwargs(),
+        )
         try:
             stdout, stderr = process.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:

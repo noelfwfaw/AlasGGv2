@@ -3,6 +3,7 @@ import subprocess
 from typing import Optional, Union
 
 from deploy.logger import logger
+from deploy.process_utils import hidden_process_kwargs
 from deploy.utils import *
 
 
@@ -217,7 +218,11 @@ class DeployConfig(ConfigModel):
         Returns:
             int: exit code, -1 on timeout.
         """
-        process = subprocess.Popen(command, shell=True)
+        process = subprocess.Popen(
+            command,
+            shell=True,
+            **hidden_process_kwargs(),
+        )
         try:
             return process.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
@@ -234,10 +239,10 @@ class DeployConfig(ConfigModel):
         try:
             if os.name == "nt":
                 subprocess.run(
-                    f"taskkill /F /T /PID {process.pid}",
-                    shell=True,
+                    ["taskkill", "/F", "/T", "/PID", str(process.pid)],
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
+                    **hidden_process_kwargs(),
                 )
             else:
                 process.kill()

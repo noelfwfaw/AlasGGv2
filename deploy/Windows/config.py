@@ -6,6 +6,7 @@ from typing import Optional, Union
 
 from deploy.Windows.logger import logger
 from deploy.Windows.utils import DEPLOY_CONFIG, DEPLOY_TEMPLATE, cached_property, poor_yaml_read, poor_yaml_write
+from deploy.process_utils import hidden_process_kwargs
 
 
 class ExecutionError(Exception):
@@ -224,7 +225,11 @@ class DeployConfig(ConfigModel):
         Returns:
             int: exit code, -1 on timeout.
         """
-        process = subprocess.Popen(command, shell=True)
+        process = subprocess.Popen(
+            command,
+            shell=True,
+            **hidden_process_kwargs(),
+        )
         try:
             return process.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
@@ -240,10 +245,10 @@ class DeployConfig(ConfigModel):
         try:
             if os.name == "nt":
                 subprocess.run(
-                    f"taskkill /F /T /PID {process.pid}",
-                    shell=True,
+                    ["taskkill", "/F", "/T", "/PID", str(process.pid)],
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
+                    **hidden_process_kwargs(),
                 )
             else:
                 process.kill()
@@ -264,7 +269,12 @@ class DeployConfig(ConfigModel):
             str:
         """
         logger.info(' '.join(cmd))
-        process = subprocess.Popen(cmd, stdout=subprocess.PIPE, shell=True)
+        process = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            shell=True,
+            **hidden_process_kwargs(),
+        )
         try:
             stdout, stderr = process.communicate(timeout=timeout)
             process.kill()
